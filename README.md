@@ -1,74 +1,74 @@
-# Train Together: 운동일지와 운동 모임
+# Train Together: Training Log and Workout Groups
 
-운동 기록을 **계층형(트리) 구조**로 원하는 만큼 아래로 이어 쓰는 운동일지와, 같이 운동할 사람을 모으는 모임 게시판입니다.
-2019년 3인 팀 프로젝트입니다(팀장 윤현수).
+A training log where you can nest entries as deep as you like in a **hierarchical (tree) structure**, plus a board for finding people to work out with.
+A 2019 team project with three members (team lead: HyunSu Yoon).
 
-![운동일지](docs/training-log.png)
+![Training log](docs/training-log.png)
 
-## 왜 만들었나
+## Why
 
-운동 앱은 종목, 세트, 무게를 칸마다 따로 골라 넣어야 해서 기록하기가 번거로웠습니다.
-메모장처럼 빠르게 쓰면서도 연도 → 루틴 → 날짜 → 종목 → 메모처럼 묶어서 보고, 필요 없는 기간은 접어 둘 수 있는 운동일지를 직접 만들었습니다.
+Workout apps make you pick the exercise, sets and weight in separate fields, which makes logging tedious.
+I wanted a log that is as quick to write as a notepad, yet groups entries as year → program → day → exercise → note and lets you fold away the periods you don't need. So we built one.
 
-## 핵심: 계층형 DB 설계
+## Core: hierarchical DB design
 
-깊이가 정해지지 않은 트리를 테이블 하나(`train`)에 저장합니다. 각 행은 세 값으로 트리 안의 자리를 가집니다.
+A tree of unlimited depth is stored in a single table (`train`). Each row gets its place in the tree from three values.
 
-| 컬럼 | 뜻 |
+| Column | Meaning |
 |---|---|
-| `originNo` | 어느 최상위 항목(트리)에 속하는지 |
-| `groupOrd` | 그 트리 안에서 위에서부터의 순서 |
-| `groupLayer` | 깊이(들여쓰기 단계) |
+| `originNo` | Which top-level entry (tree) the row belongs to |
+| `groupOrd` | Order from the top within that tree |
+| `groupLayer` | Depth (indent level) |
 
-예를 들어 위 화면의 앞부분은 이렇게 저장됩니다(`originNo`는 모두 같음).
+For example, the top of the screen above is stored like this (`originNo` is the same for all rows).
 
-| 항목 | groupOrd | groupLayer |
+| Entry | groupOrd | groupLayer |
 |---|---|---|
 | 2018 | 0 | 0 |
-| NSCA블록 주기화(1월~3월) | 1 | 1 |
+| NSCA block periodization (Jan–Mar) | 1 | 1 |
 | 01/01 | 2 | 2 |
 | squat 120x5/3 | 3 | 3 |
 
-`ORDER BY originNo, groupOrd` 한 번이면 트리가 화면에 그릴 순서대로 나오고, `groupLayer`만큼 들여 쓰면 됩니다.
+A single `ORDER BY originNo, groupOrd` returns the tree in display order; you then indent each row by `groupLayer`.
 
-- **하위 항목 추가**: 부모 아래 가지가 끝나는 자리(부모보다 뒤에 있으면서 깊이가 부모 이하인 첫 행)를 찾습니다. 그 뒤 행들의 `groupOrd`를 1씩 밀고, 그 자리에 `groupLayer + 1`로 넣습니다.
-- **삭제**: 같은 방법으로 가지가 끝나는 자리를 찾아, 자기 자신과 그 사이의 하위 항목을 모두 지웁니다.
-- **접기·펼치기**: 행마다 접힘 상태(`collapse`)와 표시 여부(`flag`)를 저장해서, 다시 들어와도 접어 둔 모양이 유지됩니다.
+- **Adding a child**: Find where the parent's branch ends (the first row after the parent whose depth is no greater than the parent's). Shift the `groupOrd` of every row after it by 1 and insert the new row there with `groupLayer + 1`.
+- **Deleting**: Find the end of the branch the same way and delete the row together with every child in between.
+- **Folding and unfolding**: Each row stores its folded state (`collapse`) and visibility (`flag`), so the folded layout stays the same when you come back.
 
-SQL은 `src/main/java/TrainMapper.xml`(`formula1`~`3`, `deleteFormula*`)에 있습니다.
+The SQL is in `src/main/java/TrainMapper.xml` (`formula1`–`3`, `deleteFormula*`).
 
-## 운동 모임
+## Workout groups
 
-- 모임 글을 올리고 제목, 내용, 장소, 작성자로 검색합니다.
-- 정원 안에서 참가 신청과 취소를 할 수 있고, 정원이 차면 신청을 받지 않습니다.
-- 장소 이름을 Google Geocoding으로 좌표로 바꿔 Leaflet 지도에 표시합니다.
+- Post a group and search by title, content, place or author.
+- Join or cancel within the group's size limit; once it is full, no more sign-ups are accepted.
+- The place name is turned into coordinates with Google Geocoding and shown on a Leaflet map.
 
-![모임 목록](docs/party-list.png)
+![Group list](docs/party-list.png)
 
-![모임 상세](docs/party-detail.png)
+![Group details](docs/party-detail.png)
 
-## 기술
+## Tech
 
-| 부분 | 사용한 것 |
+| Part | Used |
 |---|---|
-| 백엔드 | Java, Spring MVC, MyBatis |
+| Back end | Java, Spring MVC, MyBatis |
 | DB | Oracle |
-| 프론트 | JSP, jQuery, Bootstrap, Leaflet(Mapbox 타일) |
-| 외부 API | Google Geocoding |
+| Front end | JSP, jQuery, Bootstrap, Leaflet (Mapbox tiles) |
+| External API | Google Geocoding |
 
-## 코드 위치
+## Where the code is
 
-| 파일 | 내용 |
+| File | Contents |
 |---|---|
-| `src/main/java/trainproj/spring/springtrain/TrainController.java` | 운동일지 추가·삭제·수정·접기 |
-| `src/main/java/dao/TrainDAO.java` | 추가·삭제할 자리 계산 순서 |
-| `src/main/java/TrainMapper.xml` | 트리 순서 계산 SQL |
-| `src/main/java/trainproj/spring/springtrain/PartyController.java` | 모임 글, 검색, 참가·취소 |
-| `traintogether.sql` | Oracle 테이블과 시퀀스 |
+| `src/main/java/trainproj/spring/springtrain/TrainController.java` | Add, delete, edit and fold log entries |
+| `src/main/java/dao/TrainDAO.java` | Steps for computing where to insert or delete |
+| `src/main/java/TrainMapper.xml` | SQL that computes tree order |
+| `src/main/java/trainproj/spring/springtrain/PartyController.java` | Group posts, search, join and cancel |
+| `traintogether.sql` | Oracle tables and sequences |
 
-## 실행하려면
+## Running it
 
-1. Oracle에 `train` 계정을 만들고 `traintogether.sql`을 실행합니다.
-2. 접속 정보는 `src/main/webapp/WEB-INF/spring/appServlet/servlet-context.xml`에 있습니다.
-3. JSP의 `YOUR_GOOGLE_API_KEY`를 내 Google Geocoding API 키로 바꿉니다.
-4. Tomcat에 올려 `/springtrain`으로 접속합니다.
+1. Create a `train` account in Oracle and run `traintogether.sql`.
+2. Connection settings are in `src/main/webapp/WEB-INF/spring/appServlet/servlet-context.xml`.
+3. Replace `YOUR_GOOGLE_API_KEY` in the JSPs with your own Google Geocoding API key.
+4. Deploy to Tomcat and open `/springtrain`.
