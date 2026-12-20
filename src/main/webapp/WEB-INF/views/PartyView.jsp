@@ -193,7 +193,7 @@ body{
 				if (address) {
 					$
 							.getJSON(
-									"https://maps.googleapis.com/maps/api/geocode/json?key=AIzaSyD-nx_y7aBlJgfgVZRaIwMbnShQJsxpryY&address="
+									"https://maps.googleapis.com/maps/api/geocode/json?key=YOUR_GOOGLE_API_KEY&address="
 											+ encodeURIComponent(address),
 									function(data) {
 										lat = data.results[0].geometry.location.lat;
@@ -221,7 +221,7 @@ body{
 					if (address) {
 						$
 								.getJSON(
-										"https://maps.googleapis.com/maps/api/geocode/json?key=AIzaSyD-nx_y7aBlJgfgVZRaIwMbnShQJsxpryY&address="
+										"https://maps.googleapis.com/maps/api/geocode/json?key=YOUR_GOOGLE_API_KEY&address="
 												+ encodeURIComponent(address),
 										function(data) {
 											lat = data.results[0].geometry.location.lat;
@@ -350,7 +350,7 @@ body{
 					function showPosition() {
 						var address = $('#address').val();
 						if (address) {
-							$.getJSON("https://maps.googleapis.com/maps/api/geocode/json?key=AIzaSyD-nx_y7aBlJgfgVZRaIwMbnShQJsxpryY&address="
+							$.getJSON("https://maps.googleapis.com/maps/api/geocode/json?key=YOUR_GOOGLE_API_KEY&address="
 													+ encodeURIComponent(address),
 											function(data) {
 												lat = data.results[0].geometry.location.lat;
